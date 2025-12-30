@@ -1,0 +1,645 @@
+---
+title: "SERIE TEMPORELLE Projet"
+author: "Koffi Koffi Ambroise"
+format:
+  html:
+    theme: cosmo
+    toc: true
+    toc-depth: 2
+    code-fold: true
+    css: styles.css
+
+editor: visual
+jupyter: python3
+---
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+import warnings
+warnings.filterwarnings("ignore")
+```
+
+::: {style="background-color:#FCF6DE; padding:10px; border-radius:10px; border:19x solid #FFD966;"}
+# INTRODUCTION
+:::
+
+Le paysage financier ivoirien a profondément changé ces dernières années, porté par l’essor des services financiers numériques. Alors que les banques traditionnelles peinent encore à toucher une large part de la population, les solutions comme le Mobile Money, les FinTechs et les paiements par téléphone portable se sont rapidement imposées, en particulier chez les jeunes, les citadins et les populations non bancarisées. Dans ce contexte, il devient essentiel de mieux comprendre comment ces services sont adoptés au fil du temps, et quelles dynamiques sous-tendent leur progression. Ce travail propose donc une analyse temporelle de l’adoption des services financiers numériques en Côte d’Ivoire sur la période 2000 à 2024. L’objectif est de retracer l’évolution globale de cette adoption, de repérer les phases de croissance ou de ralentissement, et d’identifier les facteurs qui ont pu jouer un rôle dans ces changements (comme les avancées technologiques, les réformes réglementaires ou encore les crises économiques). Pour cela, nous allons exploiter une série de données chronologiques à travers une approche rigoureuse mais accessible. L’enjeu est d’arriver à modéliser les tendances observées afin de pouvoir projeter, dans une certaine mesure, ce que pourrait être l’évolution future de ces services, dans un contexte régional de plus en plus compétitif et tourné vers le numérique.
+
+::: {style="background-color:#FCF6DE; padding:10px; border-radius:10px;"}
+### I. Mise en contexe des données
+:::
+
+::: {style="background-color:#BBFCFF; padding:10px; border-radius:5px;"}
+Les données utilisées couvrent une période de 25 ans et contiennent plusieurs indicateurs économiques et sociaux liés à l’environnement numérique et financier du pays. Parmi ces variables, notre attention se focalise ici sur le Taux de pénétration des fintechs, exprimé en pourcentage.\
+Ce taux représente la proportion de la population ayant accès et recours aux services offerts par les fintechs. Il s'agit d’un indicateur pertinent pour suivre l’évolution de l’intégration des technologies financières dans le quotidien des Ivoiriens, dans un contexte de forte croissance mobile, de transformations digitales et de réformes politiques.
+:::
+
+```{python}
+#| echo: false
+#| output: false
+from IPython.display import display, HTML
+
+display(HTML("""
+<div style="background-color: #e3f2fd; border-left: 4px solid #2196f3; padding: 10px; margin: 10px 0; border-radius: 4px;">
+<strong>💡 Commentaire :</strong> Ceci est une explication importante.
+</div>
+"""))
+
+
+```
+
+::: {style="padding:10px; border-radius:10px;"}
+:::
+
+::: {style="background-color:#FCF6DE; padding:5px; border-radius:10px;"}
+#### **Les variables:**
+:::
+
+1.  **Annee** : L'année de l'observation
+2.  **Pays** : Le pays concerné
+3.  **TrancheAge** : La tranche d'âge des utilisateurs
+4.  **NombreUtilisateurs** : Le nombre d'utilisateurs de services financiers
+5.  **VolumeTransactions** : Le nombre total de transactions effectuées. 
+6.  **ValeurTransactions** : Le montant total des transactions
+7.  **TypeOperation** : Le type d'opération financière dominante
+8.  **TauxPenetrationFintechs** : Le pourcentage d'adoption des FinTechs 
+9.  **ServiceFintechPopulaire** : Le service FinTech le plus utilisé
+10. **BancarisationTraditionnelle** : Le taux de bancarisation traditionnelle 
+11. **AccesInternetSmartphone** : Le pourcentage de la population ayant accès à Internet/smartphone.
+12. **RevenuMoyen** : Le revenu moyen (en unité non précisée).
+13. **FreinAdoption** : Les freins à l'adoption des FinTechs 
+
+```{python}
+#| echo: false
+
+# Configuration de base
+import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
+import seaborn as sns
+
+from sklearn.metrics import mean_absolute_error, mean_squared_error
+from sklearn.linear_model import LinearRegression
+from sklearn.preprocessing import PolynomialFeatures
+
+from datetime import datetime
+import warnings
+warnings.filterwarnings('ignore')
+
+# Configuration graphiques professionnels
+plt.style.use('seaborn-v0_8-whitegrid')
+sns.set_palette("husl")
+
+
+```
+
+::: {style="background-color:#FCF6DE; padding:10px; border-radius:10px;"}
+# Exploration de la série
+:::
+
+```{python}
+#|echo: false
+# Préparation de l'environnement et données 
+
+file_path = "dataset_adabi_challenge.csv"
+df = pd.read_csv(file_path)
+
+```
+
+```{python}
+#| echo: false
+
+# Configuration des graphiques
+plt.style.use('seaborn-v0_8')
+sns.set_palette("husl")
+plt.rcParams['figure.figsize'] = (12, 8)
+plt.rcParams['font.size'] = 11
+
+# Filtrage des données pour la Côte d'Ivoire
+df_ci = df[df['Pays'] == "Côte d'Ivoire"].copy()
+
+
+```
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+# Courbe du taux de pénétration au fil des années
+plt.figure()
+sns.lineplot(data=df_ci, x='Annee', y='TauxPenetrationFintechs', marker='o')
+plt.title("Évolution du Taux de Pénétration des Fintechs en Côte d'Ivoire")
+plt.xlabel("Année")
+plt.ylabel("Taux de Pénétration (%)")
+plt.grid(True)
+plt.tight_layout()
+plt.show()
+
+```
+
+::: {style="background-color:#BBFCFF; padding:10px; border-radius:5px;"}
+L'adoption des services financiers numériques en Côte d'Ivoire est instable avec une croissance irrégulière selon le graphique. Contrairement à ce qu'on pourrait attendre d'une innovation technologique, le taux de pénétration des FinTechs évolue en dents de scie, oscillant entre 35% et 55% sur la période. Cette volatilité traduit la sensibilité du secteur aux facteurs externes : crises économiques, évolutions réglementaires, intensification de la concurrence ou changements dans les habitudes de consommation. Le pic de 2019, à 55% suivi d'une chute significative illustre parfaitement cette vulnérabilité. On pourrait le lier aux impacts de la pandémie COVID-19 qui a perturbé les circuits économiques traditionnels. Depuis 2020, le marché semble avoir trouvé un équilibre autour de 40-45%, suggérant une phase de maturation où la croissance future dépendra moins de la conquête de nouveaux utilisateurs que de l'amélioration des services et de l'innovation. Cette dynamique cyclique indique un écosystème FinTech ivoirien encore jeune, où les acteurs doivent constamment s'adapter aux évolutions du contexte socio-économique pour maintenir leur base d'utilisateurs
+:::
+
+.
+
+Regard à travers un histogramme
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+# Distribution de la variable (histogramme)
+plt.figure()
+sns.histplot(df_ci['TauxPenetrationFintechs'], kde=True, bins=10)
+plt.title("Distribution du Taux de Pénétration des Fintechs")
+plt.xlabel("Taux de Pénétration (%)")
+plt.ylabel("Fréquence")
+plt.tight_layout()
+plt.show()
+```
+
+::: {style="background-color:#BBFCFF; padding:10px; border-radius:5px;"}
+Cette distribution montre un marché FinTech ivoirien concentré principalement autour de 30% de pénétration, avec des excursions occasionnelles vers les extrêmes (10% et 80%). La forme asymétrique de la courbe indique que le secteur évolue naturellement dans une zone de confort de 30-40%, les périodes de très forte ou très faible adoption restant exceptionnelles et temporaires.
+
+Après ces deux graphiques et leurs interprétations, des questions se posent:
+
+-   Qu'est-ce qui a provoqué cette montée exceptionnelle à 55% en 2019, puis cette chute brutale ?
+
+-   Pourquoi ces fluctuations en dents de scie plutôt qu'une croissance progressive ?
+
+-   Pourquoi le marché semble-t-il plafonner autour de ces valeurs depuis 2020 ?
+
+-   Quelles sont les conditions spécifiques qui ont mené aux périodes de très faible adoption (10%) et de très forte pénétration (80%) ?
+
+-   Malgré l'évolution technologique rapide, pourquoi la pénétration reste-t-elle si volatile ?
+:::
+
+Nous allons chercher à comprendre ces phénomènes.
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+#Comprendre le phénomene par les variables quali
+services_pivot = df_ci.pivot_table(
+    index='Annee', 
+    columns='ServiceFintechPopulaire', 
+    values='TauxPenetrationFintechs',
+    aggfunc='mean'
+)
+
+# Visualisation de l'évolution des services
+plt.figure(figsize=(12, 8))
+for service in services_pivot.columns:
+    plt.plot(services_pivot.index, services_pivot[service], marker='o', label=service, linewidth=2)
+
+plt.title('Évolution des Services FinTech Populaires (2000-2024)', fontsize=14)
+plt.xlabel('Année')
+plt.ylabel('Taux de Pénétration Moyen (%)')
+plt.legend(bbox_to_anchor=(1.05, 1), loc='upper left')
+plt.grid(True, alpha=0.3)
+plt.tight_layout()
+plt.show()
+
+```
+
+::: {style="background-color:#BBFCFF; padding:10px; border-radius:5px;"}
+La volatilité du taux de pénétration global n'est pas due à des facteurs externes, mais à cette instabilité endogène des préférences utilisateurs qui passent d'un service à l'autre sans logique prévisible.\
+Le graphique confirme et visualise parfaitement l'instabilité comportementale du marché. Aucun service ne maintient une dominance stable. Toutes les courbes s'entrecroisent constamment.\
+Le pic crypto 2001 (environ 76%) suivi de l'effondrement, le boom épargne 2010 (environ 69%), puis l'explosion crypto 2018 (environ 72%) montrent que les utilisateurs ivoiriens migrent massivement et brutalement d'un service à l'autre selon les "modes" ou opportunités du moment.
+:::
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+# Identifier les shifts majeurs
+print("\nAnalyse des changements majeurs :")
+
+# Croissance/déclin par service
+for service in services_pivot.columns:
+    debut = services_pivot[service].iloc[0]
+    fin = services_pivot[service].iloc[-1]
+    pic = services_pivot[service].max()
+    annee_pic = services_pivot[service].idxmax()
+    
+    print(f"\n{service}:")
+    print(f"  - Début (2000): {debut:.1f}%")
+    print(f"  - Fin (2024): {fin:.1f}%")
+    print(f"  - Pic: {pic:.1f}% en {annee_pic}")
+    print(f"  - Évolution totale: {fin-debut:+.1f} points")
+
+# Corrélation entre dominance d'un service et taux global
+correlation_services = df_ci.groupby('ServiceFintechPopulaire')['TauxPenetrationFintechs'].mean().sort_values(ascending=False)
+print(f"\nTaux de pénétration moyen par service dominant :")
+print(correlation_services.round(2))
+
+# Analyse autour du pic de 2019
+print(f"\nServices dominants autour du pic de 2019 :")
+periode_pic = services_pivot.loc[2018:2020]
+print(periode_pic.round(2))
+
+# Identifier le service qui explique le pic
+max_2019 = services_pivot.loc[2019].max()
+service_pic = services_pivot.loc[2019].idxmax()
+print(f"\nService ayant le plus contribué au pic de 2019: {service_pic} ({max_2019:.1f}%)")
+```
+
+::: {style="background-color:#BBFCFF; padding:10px; border-radius:5px;"}
+Avec ces analyses, on comprend mieux le mystère du pic de 2019:
+
+-   **2018 : Explosion du crypto (71.76%)** - pic historique absolu
+
+-   **2019 : Effondrement crypto (24.23%) + montée des prêts (65.30%)**
+
+-   **2020-2021 : Retour massif du crypto (60.71%)**
+
+Le problème n'est pas économique mais comportemental. Ce marché ivoirien souffre d'une crise d'identité : aucun service ne parvient à fidéliser durablement sa base d'utilisateurs. Cette instabilité des préférences explique parfaitement les observations initiales sur la volatilité inexpliquée.
+
+Cependant qu'est ce qui explique ce comportement des utilisateurs?
+:::
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+
+# Evolution des freins dans le temps
+freins_temps = df_ci.groupby(['Annee', 'FreinAdoption'])['TauxPenetrationFintechs'].mean().unstack()
+freins_temps.plot(figsize=(12,8), title="Evolution des Freins à l'Adoption")
+plt.show()
+```
+
+::: {style="background-color:#BBFCFF; padding:10px; border-radius:5px;"}
+Les freins se déplacent cycliquement, créant une rotation permanente des services dominants. C'est un marché réactif.\
+L'instabilité n'est pas chaotique mais prévisible - elle suit la rotation des freins dominants. Les acteurs qui anticipent le prochain frein émergent peuvent capter la prochaine vague de migration.
+
+Pattern révélateur **:** Quand un frein domine, les utilisateurs migrent massivement vers le service qui y répond le mieux
+:::
+
+::: {style="padding:15px; border-radius:10px;"}
+:::
+
+::: {style="background-color:#FCF6DE; padding:10px; border-radius:10px;"}
+# Analyse de la série
+:::
+
+# 
+
+::: {style="background-color:#FCECD4; padding:10px; border-radius:10px;"}
+Après avoir exploré la série, entamons l'analyse économétrique approfondie.
+
+Nous aurons besoins de vérifier la validité de certaines propriétés de la série temporelle.\
+Ces tests détermineront si nos données nécessitent des transformations avant modélisation ou si elles peuvent être analysées directement.
+
+On a d'abord le test ADF ( Dickey-Fuller Augmenté)
+:::
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+from statsmodels.tsa.stattools import adfuller, kpss
+
+resultat_adf = adfuller(df_ci['TauxPenetrationFintechs'])
+valeur_p = resultat_adf[1]
+
+print(f"Statistique ADF : {resultat_adf[0]:.4f}")
+print(f"Valeur p        : {valeur_p:.4f}")
+
+```
+
+Ensuite le test KPSS
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+# On applique le test sur la série d'origine
+kpss_stat, p_value_kpss, lags, crit_vals = kpss(df_ci['TauxPenetrationFintechs'], regression='c')
+
+print(f"Statistique KPSS : {kpss_stat:.4f}")
+print(f"Valeur p : {p_value_kpss:.4f}")
+print("Valeurs critiques :", crit_vals)
+```
+
+# 
+
+::: {style="background-color:#BBFCFF; padding:10px; border-radius:5px;"}
+Les sorties attestent que la série est stationnaire, c'est à dire que ses propriétés statistiques sont invariantes dans le temps.
+:::
+
+# 
+
+::: {style="background-color:#FCF6DE; padding:5px; border-radius:10px;"}
+### Analyse des dépendances internes (ACF et PACF)
+:::
+
+::: {style="background-color:#FCECD4; padding:10px; border-radius:10px;"}
+Objectif : Identifier les mécanismes internes de répétition ou de mémoire dans les données
+
+Même si les valeurs du taux de pénétration semblent évoluer de façon régulière, il est important de savoir jusqu’à quel point les valeurs passées influencent les suivantes. Cette dépendance interne aide à calibrer un modèle capable de reproduire ce comportement dans le futur
+:::
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
+
+
+plt.figure(figsize=(12, 5))
+plt.subplot(1, 2, 1)
+plot_acf(df_ci['TauxPenetrationFintechs'], lags=20, ax=plt.gca(), title="Dépendance directe (retards simples)")
+
+plt.subplot(1, 2, 2)
+plot_pacf(df_ci['TauxPenetrationFintechs'], lags=20, ax=plt.gca(), title="Dépendance nette (retards épurés)")
+
+plt.tight_layout()
+plt.show()
+```
+
+::: {style="background-color:#BBFCFF; padding:10px; border-radius:5px;"}
+L'analyse des fonctions d'autocorrélation (ACF) et d'autocorrélation partielle (PACF) de la série révèle une structure de bruit blanc parfait, caractérisée par l'absence totale de corrélations significatives à tous les retards temporels. Cette configuration confirme rigoureusement la stationnarité détectée par les tests ADF et KPSS, et indique que chaque observation est statistiquement indépendante des valeurs passées.
+
+Nous allons chercher à construire un modèle dont le but est d'expliquer le phenomène actuel selon les données et de prédire l'évolution; ce qui va se passer dans les années à venir.
+
+Dans ce contexte, et selon les analyses nous allons construire un modèle simple. En effet on a une série qui est stationnaire, pas de structure autocorrélée, pas de phénomènes qui se répètent à intervalles reguliers dans le temps (saisonnalité).
+:::
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+from statsmodels.tsa.arima.model import ARIMA
+
+from statsmodels.stats.diagnostic import acorr_ljungbox
+from statsmodels.stats.stattools import jarque_bera
+from statsmodels.graphics.tsaplots import plot_acf
+
+# ---- 1) Charger la série ----
+series = df_ci.set_index('Annee')['TauxPenetrationFintechs']
+
+series = df_ci['TauxPenetrationFintechs'].astype(float).dropna()
+
+# ---- 2) Modèle ARIMA(0,0,0) avec constante ----
+model = ARIMA(series, order=(0,0,0), trend='c')
+res = model.fit()
+print(res.summary())
+```
+
+::: {style="background-color:#BBFCFF; padding:10px; border-radius:5px;"}
+L’estimation du modèle ARIMA(0,0,0) avec constante indique une moyenne stable du taux de pénétration des FinTechs à **41,37 %**, avec des fluctuations aléatoires d’écart-type environ **21,5**. Les tests de diagnostic confirment l’absence d’autocorrélation et d’hétéroscédasticité, validant l’hypothèse d’un bruit blanc. Ce résultat suggère qu’en l’absence de variables explicatives, les valeurs futures se projettent autour de cette moyenne, sans tendance ni saisonnalité marquée.
+:::
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+
+# ---- 3) Diagnostics des résidus ----
+resid = res.resid.dropna()
+
+# Test Ljung-Box pour autocorrélation
+lb = acorr_ljungbox(resid, lags=[10], return_df=True)
+print("\nTest Ljung-Box (lag=10) :\n", lb)
+
+# Test Jarque-Bera pour normalité
+jb = jarque_bera(resid)
+print("\nJarque-Bera stat, p-value:", jb[0], jb[1])
+```
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+# ACF des résidus
+plot_acf(resid, lags=20)
+plt.title("ACF des résidus - ARIMA(0,0,0)")
+plt.show()
+```
+
+::: {style="background-color:#BBFCFF; padding:10px; border-radius:5px;"}
+L’ACF des résidus montre l’absence d’autocorrélation significative, indiquant que le modèle capture correctement la dynamique temporelle de la série. Les résidus se comportent comme un bruit blanc, validant ainsi la pertinence et la simplicité du modèle retenu.
+:::
+
+```         
+```
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+# --- 1) Agréger par année (moyenne ou autre méthode) ---
+df_ci_clean = df_ci.groupby('Annee', as_index=False)['TauxPenetrationFintechs'].mean()
+
+# --- 2) Série temporelle propre ---
+series = df_ci_clean.set_index('Annee')['TauxPenetrationFintechs']
+
+# --- 3) Modèle ARIMA(0,0,0) ---
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+model = SARIMAX(series, order=(0, 0, 0), trend='c')
+res = model.fit(disp=False)
+
+# --- 4) Prévisions ---
+n_steps = 4
+forecast = res.get_forecast(steps=n_steps)
+pred_ci = forecast.conf_int()
+
+# Index des années prévues
+last_year = int(series.index.max())
+forecast_index = list(range(last_year + 1, last_year + 1 + n_steps))
+
+# --- 5) Graphique ---
+
+plt.figure(figsize=(10,6))
+plt.plot(series.index, series.values, label='Observé', marker='o')
+plt.plot(forecast_index, forecast.predicted_mean.values, label='Prévision', color='orange', marker='o')
+plt.fill_between(forecast_index,
+                 pred_ci.iloc[:, 0],
+                 pred_ci.iloc[:, 1], color='orange', alpha=0.2)
+plt.title("Prévisions ARIMA(0,0,0) avec constante")
+plt.xlabel("Année")
+plt.ylabel("Taux de pénétration FinTechs (%)")
+plt.grid(True)
+plt.legend()
+plt.show()
+
+```
+
+::: {style="background-color:#BBFCFF; padding:10px; border-radius:5px;"}
+Le modèle prévoit que le taux de pénétration FinTechs restera autour de 42 % dans les prochaines années, avec une incertitude notable. Cela traduit une hypothèse de stabilité sans tendance.
+:::
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+# ---- 5) Afficher les prévisions avec années en index ----
+forecast_df = pd.DataFrame({
+    'Année': forecast_index,
+    'Prévision (%)': forecast.predicted_mean.values,
+    'Borne_inf (%)': pred_ci.iloc[:, 0].values,
+    'Borne_sup (%)': pred_ci.iloc[:, 1].values
+})
+
+# Arrondir à 2 décimales
+forecast_df = forecast_df.round(2)
+
+# Mettre Année comme index
+forecast_df.set_index('Année', inplace=True)
+
+print("\nPrévisions ARIMA(0,0,0) avec constante :\n")
+print(forecast_df)
+
+```
+
+::: {style="background-color:#FCECD4; padding:10px; border-radius:10px;"}
+Lors de la première analyse, nous avons utilisé un modèle simple qui suppose que l’évolution du taux de pénétration des FinTechs se comporte comme un phénomène aléatoire stable autour d’une moyenne. Ce modèle donne déjà une idée générale des tendances futures, mais il ne prend pas en compte d’éventuelles dépendances entre les valeurs passées et présentes. Pour affiner notre analyse, nous allons maintenant tester un second modèle plus élaboré, capable d’intégrer l’influence des années précédentes sur les valeurs futures. Cette approche vise à capter d’éventuelles régularités ou cycles dans les données, afin d’obtenir des prévisions plus précises et plus fiables.\
+En comparant les résultats des deux méthodes, nous pourrons retenir celle qui offre la meilleure balance entre simplicité et qualité des prévisions.
+:::
+
+```{python}
+
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+# --- 1) Visualisation de la mémoire des données ---
+from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
+
+
+plt.figure(figsize=(12,5))
+plt.subplot(1,2,1)
+plot_acf(series, lags=10, ax=plt.gca())
+plt.subplot(1,2,2)
+plot_pacf(series, lags=10, ax=plt.gca())
+plt.show()
+```
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+# --- 2) Ajuster un modèle avec mémoire ---
+# On choisit ici ARIMA(1,0,0) : cela signifie qu’on prend en compte 1 valeur passée
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+model2 = SARIMAX(series, order=(1,0,0), trend='c')
+res2 = model2.fit(disp=False)
+
+# --- 3) Prévisions ---
+n_steps = 4
+forecast2 = res2.get_forecast(steps=n_steps)
+pred_ci2 = forecast2.conf_int()
+
+# Index des années prévues
+last_year = int(series.index.max())
+forecast_index2 = list(range(last_year + 1, last_year + 1 + n_steps))
+```
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+
+# --- 4) Graphique ---
+plt.figure(figsize=(10,6))
+plt.plot(series.index, series.values, label='Observé', marker='o')
+plt.plot(forecast_index2, forecast2.predicted_mean.values, label='Prévision', color='green', marker='o')
+plt.fill_between(forecast_index2,
+                 pred_ci2.iloc[:, 0],
+                 pred_ci2.iloc[:, 1], color='green', alpha=0.2)
+plt.title("Prévisions avec mémoire des années passées")
+plt.xlabel("Année")
+plt.ylabel("Taux de pénétration FinTechs (%)")
+plt.grid(True)
+plt.legend()
+plt.show()
+
+
+```
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+# --- 5) Tableau des prévisions ---
+import pandas as pd
+forecast_df2 = pd.DataFrame({
+    'Prévision': forecast2.predicted_mean,
+    'Borne_inf': pred_ci2.iloc[:, 0],
+    'Borne_sup': pred_ci2.iloc[:, 1]
+})
+print("\nPrévisions avec mémoire :\n", forecast_df2)
+
+```
+
+::: {style="background-color:#BBFCFF; padding:10px; border-radius:5px;"}
+Contrairement au modèle précédent, celui-ci tient compte des tendances passées pour affiner les prévisions. Les estimations indiquent que le taux de pénétration des FinTechs devrait se stabiliser autour de 41 à 42 % sur les quatre prochaines années. La marge d’incertitude (intervalle de confiance) montre que, dans le scénario le plus optimiste, ce taux pourrait atteindre environ 50 %, et dans le scénario le plus prudent, descendre vers 32 %. Ce modèle permet donc d’intégrer l’historique de la série pour projeter des évolutions plus réalistes que celles obtenues avec un modèle purement aléatoire.
+:::
+
+```{python}
+#| echo: false
+#| warning: false
+#| results: "hide"
+
+# découpage train/test
+split_idx = int(len(series)*0.8)
+train = series.iloc[:split_idx]
+test = series.iloc[split_idx:]
+
+# ajustement sur train
+model1 = SARIMAX(train, order=(0,0,0), trend='c').fit(disp=False)
+model2 = SARIMAX(train, order=(1,0,0), trend='c').fit(disp=False)
+
+# prévisions sur test
+pred1 = model1.get_forecast(steps=len(test)).predicted_mean
+pred2 = model2.get_forecast(steps=len(test)).predicted_mean
+
+# métriques
+import numpy as np
+from sklearn.metrics import mean_squared_error, mean_absolute_error
+
+rmse1 = np.sqrt(mean_squared_error(test, pred1))
+rmse2 = np.sqrt(mean_squared_error(test, pred2))
+
+mae1 = mean_absolute_error(test, pred1)
+mae2 = mean_absolute_error(test, pred2)
+
+print("Model1 - RMSE:", rmse1, "MAE:", mae1)
+print("Model2 - RMSE:", rmse2, "MAE:", mae2)
+
+```
+
+::: {style="background-color:#BBFCFF; padding:10px; border-radius:5px;"}
+Les deux modèles obtiennent des performances très proches. Toutefois, le modèle 2, qui intègre un effet de mémoire, présente des erreurs légèrement plus faibles. Cela indique qu’il capte un peu mieux la dynamique de l’évolution du taux, même si l’amélioration reste marginale. En pratique, les deux modèles sont efficaces, mais le second apporte un petit avantage en précision.
+:::
+
+# 
+
+::: {style="background-color:#FCF6DE; padding:5px; border-radius:10px;"}
+# CONCLUSION
+:::
+
+::: {style="background-color:#BBFCFF; padding:10px; border-radius:5px;"}
+Cette étude montre que, sur la base des données disponibles, la prévision à court terme est relativement stable et prévisible.\
+Même si le modèle avec mémoire apporte une légère amélioration, l’absence de fortes corrélations passées laisse penser que l’évolution future dépendra surtout de facteurs externes au simple historique des données.
+:::
